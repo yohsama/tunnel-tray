@@ -12,6 +12,10 @@ dist-ssr/
 src-tauri/target/
 target/
 
+# Tauri auto-generated schemas
+src-tauri/gen/
+Cargo.lock
+
 # Tauri generated local state
 src-tauri/.tauri/
 
