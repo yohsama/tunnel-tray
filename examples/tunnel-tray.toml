@@ -1,0 +1,21 @@
+# Tunnel Tray configuration
+
+[[tunnels]]
+name = "local-web"
+local = "8080"
+remote = "127.0.0.1:80"
+mode = "local"
+host = "my-server"
+user = "deploy"
+port = 22
+identity = "~/.ssh/id_ed25519"
+group = "default"
+keep_alive = 120
+
+[[tunnels]]
+name = "socks-proxy"
+local = "1080"
+mode = "socks"
+host = "jumpbox"
+user = "deploy"
+keep_alive = 120
