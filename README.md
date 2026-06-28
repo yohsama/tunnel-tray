@@ -1,37 +1,32 @@
 # Tunnel Tray
 
-Tunnel Tray 是一个轻量的 SSH tunnel 托盘管理器，基于 **Tauri 2 + Rust 后端 + React/TypeScript 前端** 构建，实际 tunnel 由系统 OpenSSH Client `ssh.exe` 执行。
+Windows SSH 隧道托盘管理器。通过系统 OpenSSH Client 管理本地/远程端口转发和 SOCKS 代理，驻留系统托盘，轻量无侵入。
 
 ## 功能
 
-- 管理 local forwarding：`ssh -L`
-- 管理 dynamic SOCKS forwarding：`ssh -D`
-- 管理 remote forwarding：`ssh -R`
-- 直接调用 Windows OpenSSH Client，不内置 SSH 协议实现
-- 支持系统托盘：显示、全部打开、全部关闭、编辑配置、打开配置目录、退出
-- 支持 `.tunnel-tray.toml` 配置文件
-- 支持配置文件外部修改后自动重新载入
-- 支持异常退出后最多 5 次自动重连
-- 浅色、极简、现代扁平界面
-- 自定义 Tauri 窗口栏，保留拖拽、最小化、最大化/还原、关闭
+- **本地转发** (`ssh -L`)、**远程转发** (`ssh -R`)、**SOCKS 代理** (`ssh -D`)
+- 系统托盘常驻，一键开启/关闭所有隧道
+- 支持 `.tunnel-tray.toml` 配置文件，外部修改自动热加载
+- 异常断开后自动重连（最多 5 次）
+- 浅色扁平界面，自定义窗口标题栏
 
-## 配置路径
+## 安装
 
-配置查找顺序：
+从 [Releases](../../releases) 下载最新安装包。
 
-```text
-TUNNEL_TRAY_CONFIG
-程序目录 .tunnel-tray.toml
-%USERPROFILE%\.tunnel-tray.toml
-```
+> 需要 Windows 10+ 及 OpenSSH Client。若未安装，在 "设置 → 系统 → 可选功能" 中添加。
 
-示例见：
+## 配置
 
-```text
-examples/tunnel-tray.toml
-```
+配置文件按以下顺序查找（取首个匹配）：
 
-## 配置格式
+1. 环境变量 `TUNNEL_TRAY_CONFIG` 指定的路径
+2. 程序同目录下的 `.tunnel-tray.toml`
+3. `%USERPROFILE%\.tunnel-tray.toml`
+
+完整示例见 [`examples/tunnel-tray.toml`](examples/tunnel-tray.toml)。
+
+### 配置格式
 
 ```toml
 [[tunnels]]
@@ -47,80 +42,44 @@ group = "default"
 keep_alive = 120
 ```
 
-模式说明：
+### 转发模式
 
-| mode | SSH 参数 | 用途 |
+| mode | SSH 参数 | 说明 |
 | --- | --- | --- |
 | `local` | `-L` | 本地端口转发 |
 | `socks` | `-D` | 本地 SOCKS 代理 |
 | `remote` | `-R` | 远程端口转发 |
-| `socks-remote` | `-R` | 远程 SOCKS，取决于远端 OpenSSH 支持 |
+| `socks-remote` | `-R` | 远程 SOCKS（需远端 OpenSSH 支持） |
 
-## Windows 开发环境
+## 开发
 
-需要：
+### 环境要求
 
-1. Node.js LTS 或当前稳定版
-2. Rust stable，建议 MSVC toolchain
-3. Visual Studio Build Tools / Visual Studio Installer 中的 **Desktop development with C++**
-4. WebView2 Runtime，Windows 11 通常自带；较新的 Windows 10 通常也已具备
-5. Windows OpenSSH Client：运行时需要 `ssh.exe`
+- Node.js LTS
+- Rust stable（MSVC toolchain）
+- Visual Studio Build Tools（**Desktop development with C++** 组件）
+- WebView2 Runtime（Windows 11 内置，Windows 10 较新版本已包含）
 
-检查 OpenSSH Client（可选）：
-
-```powershell
-ssh -V
-```
-
-应用启动时会快速检查 Windows OpenSSH 的默认位置。若默认位置未找到，应用仍会在启动 tunnel 时调用 `ssh.exe`，并由 Windows 按 PATH 解析。若缺失，可在 Windows "设置 → 系统 → 可选功能"里安装 **OpenSSH Client**。
-
-## 开发运行
+### 运行
 
 ```powershell
 npm install
 npm run tauri dev
 ```
 
-或：
-
-```powershell
-.\scripts\dev.ps1
-```
-
-## 构建
+### 构建
 
 ```powershell
 npm install
 npm run tauri build
 ```
 
-或：
+安装包输出至 `src-tauri\target\release\bundle\nsis\`。
 
-```powershell
-.\scripts\build.ps1
-```
+## 技术栈
 
-构建产物通常在：
+Tauri 2 · Rust · React · TypeScript · Windows OpenSSH Client
 
-```text
-src-tauri\target\release\bundle\nsis\
-```
+## 许可
 
-## GitHub Actions
-
-已包含：
-
-```text
-.github/workflows/build.yml
-.github/workflows/release.yml
-```
-
-- push / PR 会自动构建 Windows 版本并上传 workflow artifact。
-- push tag，例如 `v0.1.0`，会自动创建 GitHub Release 并上传 Tauri 产物。
-
-发布：
-
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
+MIT

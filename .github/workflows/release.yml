@@ -39,7 +39,15 @@ jobs:
         run: npm ci
 
       - name: Build Tauri app
-        run: npm run tauri build
+        run: npm run tauri build -- --ci
+
+      - name: List build output (debug)
+        shell: pwsh
+        run: |
+          Write-Host "=== NSIS bundle ==="
+          Get-ChildItem -Recurse src-tauri/target/release/bundle/ -ErrorAction SilentlyContinue | Select-Object FullName, Length
+          Write-Host "=== Release binaries ==="
+          Get-ChildItem src-tauri/target/release/*.exe -ErrorAction SilentlyContinue | Select-Object FullName, Length
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
@@ -56,14 +64,33 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          $ErrorActionPreference = "Stop"
           $tag = $env:RELEASE_TAG
           $title = "Tunnel Tray $tag"
           $notes = "See the assets below to download Tunnel Tray."
+
+          # Create release if it doesn't exist
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag --title $title --notes $notes --target $env:GITHUB_SHA
           }
-          gh release upload $tag src-tauri/target/release/bundle/nsis/*.exe --clobber
-          if (Test-Path src-tauri/target/release/*.exe) {
-            gh release upload $tag src-tauri/target/release/*.exe --clobber
+
+          # Upload NSIS installer
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          if (Test-Path $nsisDir) {
+            $installers = Get-ChildItem "$nsisDir/*.exe"
+            foreach ($f in $installers) {
+              Write-Host "Uploading $($f.FullName)"
+              gh release upload $tag $f.FullName --clobber
+            }
+          } else {
+            Write-Host "WARNING: NSIS bundle directory not found: $nsisDir"
+          }
+
+          # Upload raw binary as fallback
+          $binDir = "src-tauri/target/release"
+          $bins = Get-ChildItem "$binDir/tunnel-tray.exe" -ErrorAction SilentlyContinue
+          foreach ($f in $bins) {
+            Write-Host "Uploading $($f.FullName)"
+            gh release upload $tag $f.FullName --clobber
           }
