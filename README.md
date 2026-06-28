@@ -12,7 +12,7 @@ Windows SSH 隧道托盘管理器。通过系统 OpenSSH Client 管理本地/远
 
 ## 安装
 
-从 [Releases](../../releases) 下载最新安装包。
+从 [Releases](../../releases) 下载最新 `tunnel-tray.exe`。
 
 > 需要 Windows 10+ 及 OpenSSH Client。若未安装，在 "设置 → 系统 → 可选功能" 中添加。
 
@@ -74,7 +74,7 @@ npm install
 npm run tauri build
 ```
 
-安装包输出至 `src-tauri\target\release\bundle\nsis\`。
+编译输出 `src-tauri\target\release\tunnel-tray.exe`。
 
 ## 技术栈
 

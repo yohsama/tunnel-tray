@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import type {
   AppConfig,
   AppStateResponse,
@@ -36,7 +35,6 @@ const modeLabels: Record<TunnelMode, string> = {
 const activeStates: RuntimeState[] = ["starting", "running", "reconnecting", "stopping"];
 
 function App() {
-  const appWindow = getCurrentWindow();
   const [configPath, setConfigPath] = useState("");
   const [config, setConfig] = useState<AppConfig>({ tunnels: [] });
   const [runtime, setRuntime] = useState<RuntimeSnapshot[]>([]);
@@ -164,12 +162,7 @@ function App() {
 
   return (
     <div className="window-frame">
-      <WindowTitlebar
-        activeCount={activeCount}
-        onMinimize={() => appWindow.minimize()}
-        onMaximize={() => appWindow.toggleMaximize()}
-        onClose={() => appWindow.close()}
-      />
+      <WindowTitlebar activeCount={activeCount} />
       <main className="app-shell">
       <section className="topbar">
         <div>
@@ -333,32 +326,59 @@ function App() {
 
 function WindowTitlebar({
   activeCount,
-  onMinimize,
-  onMaximize,
-  onClose,
 }: {
   activeCount: number;
-  onMinimize: () => Promise<void>;
-  onMaximize: () => Promise<void>;
-  onClose: () => Promise<void>;
 }) {
+  const minRef = useRef<HTMLButtonElement>(null);
+  const maxRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dragRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const minEl = minRef.current;
+    const maxEl = maxRef.current;
+    const closeEl = closeRef.current;
+    const dragEl = dragRef.current;
+
+    if (!minEl || !maxEl || !closeEl) return;
+
+    const onMin = (e: MouseEvent) => { e.stopPropagation(); invoke("minimize_window"); };
+    const onMax = (e: MouseEvent) => { e.stopPropagation(); invoke("toggle_maximize_window"); };
+    const onClose = (e: MouseEvent) => { e.stopPropagation(); invoke("close_window"); };
+    const onDbl = () => { invoke("toggle_maximize_window"); };
+
+    minEl.addEventListener("mousedown", onMin);
+    maxEl.addEventListener("mousedown", onMax);
+    closeEl.addEventListener("mousedown", onClose);
+    dragEl?.addEventListener("dblclick", onDbl);
+
+    return () => {
+      minEl.removeEventListener("mousedown", onMin);
+      maxEl.removeEventListener("mousedown", onMax);
+      closeEl.removeEventListener("mousedown", onClose);
+      dragEl?.removeEventListener("dblclick", onDbl);
+    };
+  }, []);
+
   return (
-    <header className="app-titlebar" data-tauri-drag-region onDoubleClick={onMaximize}>
-      <div className="titlebar-brand" data-tauri-drag-region>
-        <div className="titlebar-mark" aria-hidden="true">T</div>
-        <div className="titlebar-text" data-tauri-drag-region>
-          <strong data-tauri-drag-region>Tunnel Tray</strong>
-          <span data-tauri-drag-region>{activeCount} active</span>
+    <header className="app-titlebar">
+      <div className="titlebar-drag-area" data-tauri-drag-region ref={dragRef}>
+        <div className="titlebar-brand">
+          <div className="titlebar-mark" aria-hidden="true">T</div>
+          <div className="titlebar-text">
+            <strong>Tunnel Tray</strong>
+            <span>{activeCount} active</span>
+          </div>
         </div>
       </div>
-      <div className="titlebar-controls" aria-label="Window controls" onDoubleClick={(event) => event.stopPropagation()}>
-        <button className="titlebar-button" type="button" aria-label="最小化" onClick={onMinimize}>
+      <div className="titlebar-controls">
+        <button className="titlebar-button" type="button" ref={minRef} aria-label="最小化">
           <span aria-hidden="true">−</span>
         </button>
-        <button className="titlebar-button" type="button" aria-label="最大化或还原" onClick={onMaximize}>
+        <button className="titlebar-button" type="button" ref={maxRef} aria-label="最大化或还原">
           <span aria-hidden="true">□</span>
         </button>
-        <button className="titlebar-button close" type="button" aria-label="关闭" onClick={onClose}>
+        <button className="titlebar-button close" type="button" ref={closeRef} aria-label="关闭">
           <span aria-hidden="true">×</span>
         </button>
       </div>

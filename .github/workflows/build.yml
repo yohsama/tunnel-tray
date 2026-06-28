@@ -32,21 +32,11 @@ jobs:
         run: npm ci
 
       - name: Build Tauri app
-        run: npm run tauri build -- --ci
+        run: npm run tauri build -- --no-bundle
 
-      - name: List build output (debug)
-        shell: pwsh
-        run: |
-          Write-Host "=== NSIS bundle ==="
-          Get-ChildItem -Recurse src-tauri/target/release/bundle/ -ErrorAction SilentlyContinue | Select-Object FullName, Length
-          Write-Host "=== Release binaries ==="
-          Get-ChildItem src-tauri/target/release/*.exe -ErrorAction SilentlyContinue | Select-Object FullName, Length
-
-      - name: Upload Windows bundle
+      - name: Upload Windows binary
         uses: actions/upload-artifact@v7
         with:
           name: TunnelTray-windows
-          path: |
-            src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/*.exe
+          path: src-tauri/target/release/tunnel-tray.exe
           if-no-files-found: error

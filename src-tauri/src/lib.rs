@@ -8,7 +8,7 @@ mod tunnel;
 
 use app_state::AppState;
 use std::{fs, thread, time::{Duration, SystemTime}};
-use tauri::{Emitter, Manager, WindowEvent};
+use tauri::{Emitter, Listener, Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,10 +28,23 @@ pub fn run() {
             commands::open_config_file,
             commands::open_config_dir,
             commands::check_ssh,
+            commands::minimize_window,
+            commands::toggle_maximize_window,
+            commands::close_window,
         ])
         .setup(move |app| {
             tray::create(app)?;
             install_close_to_tray(app);
+
+            // Listen for runtime state changes and update tray menu
+            let tray_app = app.handle().clone();
+            app.handle().listen("runtime-changed", move |_event| {
+                let app = tray_app.clone();
+                std::thread::spawn(move || {
+                    tray::rebuild_tray_menu(&app);
+                });
+            });
+
             start_config_watcher(app.handle().clone(), watcher_state.clone());
             Ok(())
         })
